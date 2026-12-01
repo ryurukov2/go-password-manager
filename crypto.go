@@ -15,6 +15,7 @@ const (
 	saltSize   = 16
 	keySize    = 32 // AES-256
 	iterations = 100_000
+	sha256Size = sha256.Size
 )
 
 // deriveKey turns the master password into a 256-bit AES key using PBKDF2-HMAC-SHA256.

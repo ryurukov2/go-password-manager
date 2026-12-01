@@ -81,15 +81,22 @@ func (v *Vault) Unlock(masterPassword string) error {
 	if err != nil {
 		return fmt.Errorf("decode salt: %w", err)
 	}
+	if len(salt) != saltSize {
+		return fmt.Errorf("salt file is corrupt: %d bytes, want %d", len(salt), saltSize)
+	}
 	stored, err := os.ReadFile(v.path(verifierFile))
 	if err != nil {
 		return fmt.Errorf("read key verifier: %w", err)
+	}
+	verifier := strings.TrimSpace(string(stored))
+	if _, err := hex.DecodeString(verifier); err != nil || len(verifier) != 2*sha256Size {
+		return errors.New("key verifier file is corrupt")
 	}
 	key, err := deriveKey(masterPassword, salt)
 	if err != nil {
 		return err
 	}
-	if subtle.ConstantTimeCompare([]byte(keyVerifier(key)), []byte(strings.TrimSpace(string(stored)))) != 1 {
+	if subtle.ConstantTimeCompare([]byte(keyVerifier(key)), []byte(verifier)) != 1 {
 		return ErrWrongPassword
 	}
 	v.key = key
